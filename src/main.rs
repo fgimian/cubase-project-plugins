@@ -293,7 +293,10 @@ impl Processor {
             }
 
             if !self.only_show_filtered || self.matches_filters(plugin) {
-                println!("    > {} : {}", plugin.guid, plugin.name);
+                println!(
+                    "    > {} : {} [{}]",
+                    plugin.guid, plugin.name, plugin.format
+                );
             }
         }
 
@@ -325,7 +328,10 @@ impl Processor {
 
         for (plugin, count) in &sorted_plugin_counts {
             if !self.only_show_filtered || self.matches_filters(plugin) {
-                println!("    > {} : {} ({count})", plugin.guid, plugin.name);
+                println!(
+                    "    > {} : {} [{}] ({count})",
+                    plugin.guid, plugin.name, plugin.format
+                );
             }
         }
     }

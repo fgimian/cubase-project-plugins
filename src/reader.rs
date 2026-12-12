@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use thiserror::Error;
 
-use crate::project::{Metadata, Plugin, Project};
+use crate::project::{Format, Metadata, Plugin, Project};
 
 const PLUGIN_UID_SEARCH_TERM: &[u8] = b"Plugin UID\0";
 const APP_VERSION_SEARCH_TERM: &[u8] = b"PAppVersion\0";
@@ -34,7 +34,7 @@ pub enum Error {
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
-enum Format {
+enum Kind {
     Riff,
     Rif2,
 }
@@ -57,9 +57,9 @@ impl<'a> Reader<'a> {
         let mut metadata = None;
         let mut plugins = HashSet::new();
 
-        let format = match self.project_bytes.get(0..4) {
-            Some(b"RIFF") => Format::Riff,
-            Some(b"RIF2") => Format::Rif2,
+        let kind = match self.project_bytes.get(0..4) {
+            Some(b"RIFF") => Kind::Riff,
+            Some(b"RIF2") => Kind::Rif2,
             _ => return Err(Error::UnexpectedHeader),
         };
 
@@ -74,8 +74,7 @@ impl<'a> Reader<'a> {
 
             // Check whether the next set of bytes are related to the Cubase version.
             if metadata.is_none()
-                && let Some((found_metadata, updated_index)) =
-                    self.search_metadata(index, format)?
+                && let Some((found_metadata, updated_index)) = self.search_metadata(index, kind)?
             {
                 metadata = Some(found_metadata);
                 index = updated_index;
@@ -101,7 +100,7 @@ impl<'a> Reader<'a> {
     fn search_metadata(
         &self,
         index: usize,
-        format: Format,
+        kind: Kind,
     ) -> Result<Option<(Metadata, usize)>, Error> {
         let mut index = index;
 
@@ -110,7 +109,7 @@ impl<'a> Reader<'a> {
             _ => return Ok(None),
         }
         index += APP_VERSION_SEARCH_TERM.len() + 9;
-        if format == Format::Rif2 {
+        if kind == Kind::Rif2 {
             index += 4;
         }
 
@@ -185,7 +184,8 @@ impl<'a> Reader<'a> {
             index += len;
         }
 
-        Ok(Some((Plugin { guid, name }, index)))
+        let format = Format::from_guid(&guid);
+        Ok(Some((Plugin { guid, name, format }, index)))
     }
 
     fn get_bytes(&self, index: usize, len: usize) -> Option<&[u8]> {
@@ -422,12 +422,14 @@ mod tests {
         let mut expected_plugins = vec![Plugin {
             guid: "1C3A662167D347A99F7D797EA4911CDB".to_string(),
             name: "Elephant".to_string(),
+            format: Format::Vst3,
         }];
 
         if plugin_properties.includes_channel_plugins {
             expected_plugins.push(Plugin {
                 guid: "297BA567D83144E1AE921DEF07B41156".to_string(),
                 name: "EQ".to_string(),
+                format: Format::Vst3,
             });
         }
 
@@ -435,38 +437,47 @@ mod tests {
             Plugin {
                 guid: "44E1149EDB3E4387BDD827FEA3A39EE7".to_string(),
                 name: "Standard Panner".to_string(),
+                format: Format::Vst3,
             },
             Plugin {
                 guid: "565354414152626172747361636F7573".to_string(),
                 name: "ArtsAcousticReverb".to_string(),
+                format: Format::Vst2,
             },
             Plugin {
                 guid: "565354416D62726F6D6E697370686572".to_string(),
                 name: "Omnisphere".to_string(),
+                format: Format::Vst2,
             },
             Plugin {
                 guid: "56535444475443747261636B636F6D70".to_string(),
                 name: "TrackComp".to_string(),
+                format: Format::Vst2,
             },
             Plugin {
                 guid: "56535455564852757632326872000000".to_string(),
                 name: plugin_properties.dither_plugin_name,
+                format: Format::Vst2,
             },
             Plugin {
                 guid: "56535473796C3173796C656E74683100".to_string(),
                 name: "Sylenth1".to_string(),
+                format: Format::Vst2,
             },
             Plugin {
                 guid: "77BBA7CA90F14C9BB298BA9010D6DD78".to_string(),
                 name: "StereoEnhancer".to_string(),
+                format: Format::Vst3,
             },
             Plugin {
                 guid: "946051208E29496E804F64A825C8A047".to_string(),
                 name: "StudioEQ".to_string(),
+                format: Format::Vst3,
             },
             Plugin {
                 guid: "D39D5B69D6AF42FA1234567868495645".to_string(),
                 name: "Hive".to_string(),
+                format: Format::Vst3,
             },
         ]);
 
@@ -474,6 +485,7 @@ mod tests {
             expected_plugins.push(Plugin {
                 guid: "D56B9C6CA4F946018EED73EB83A74B58".to_string(),
                 name: "Input Filter".to_string(),
+                format: Format::Vst3,
             });
         }
 
