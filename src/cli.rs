@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::{env, path::PathBuf};
 
 use clap::{Parser, ValueHint};
 use clap_complete::Shell;
@@ -34,5 +34,5 @@ pub struct Cli {
 
 #[must_use]
 pub fn default_config_path() -> Option<PathBuf> {
-    dirs::home_dir().map(|home_dir| home_dir.join(".config").join("cubase-project-plugins.toml"))
+    env::home_dir().map(|home_dir| home_dir.join(".config").join("cubase-project-plugins.toml"))
 }
