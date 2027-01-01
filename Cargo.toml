@@ -1,6 +1,6 @@
 [package]
 name = "cubase-project-plugins"
-version = "0.3.0"
+version = "0.3.1"
 categories = ["command-line-interface"]
 edition = "2024"
 keywords = ["music-production", "cubase"]
