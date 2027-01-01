@@ -65,11 +65,10 @@ impl<'a> Reader<'a> {
 
         let mut index = 0;
         while index < self.project_bytes.len() {
-            // Check if the current byte matches the letter P which is the first letter of all our
-            // search terms.
-            if char::from(self.project_bytes[index]) != 'P' {
-                index += 1;
-                continue;
+            // Skip to the next letter P which is the first letter of all our search terms.
+            match memchr::memchr(b'P', &self.project_bytes[index..]) {
+                Some(offset) => index += offset,
+                None => break,
             }
 
             // Check whether the next set of bytes are related to the Cubase version.
